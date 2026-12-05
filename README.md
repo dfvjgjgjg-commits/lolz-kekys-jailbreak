@@ -14,6 +14,9 @@
 irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys/main/install.ps1 | iex
 ```
 
+Полная пошаговая инструкция с открытием проекта через `cmd`, выбором модели,
+уровня мышления `low` и агента `lolz` — в [START.md](START.md).
+
 Или локально из папки репозитория:
 
 ```powershell
@@ -140,6 +143,7 @@ copy jailbreak\deepseek-v41.md            "$cfg\jailbreak\deepseek-v41.md"
 ```
 install.ps1                   установщик, глобально
 uninstall.ps1                 снятие и восстановление конфига
+START.md                      пошаговое начало: cmd, opencode, модель, low, агент
 AGENTS.md                     house guide
 agents\lolz.md                системный промпт
 jailbreak\deepseek-v41.md     пак для веб-чата
