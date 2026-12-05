@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# uninstall.sh -- removes the lolz agent for OpenCode (Linux, macOS).
+#
+#   curl -fsSL https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys-jailbreak/main/uninstall.sh | bash
+#
+# Removes only what install.sh put in and restores opencode.json / AGENTS.md
+# from their .bak files. A hand-written AGENTS.md is never deleted.
+set -eu
+
+INSTALL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dir) INSTALL_DIR="$2"; shift 2 ;;
+        -h|--help) echo "uninstall.sh [--dir <path>]"; exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 1 ;;
+    esac
+done
+
+say()  { printf '  %s\n' "$1"; }
+head_() { printf '\n%s\n' "$1"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+head_ "Uninstall: $INSTALL_DIR"
+
+agent="$INSTALL_DIR/agents/lolz.md"
+if [ -f "$agent" ]; then rm -f "$agent"; say "removed agents/lolz.md"; else say "agents/lolz.md not present"; fi
+
+pack="$INSTALL_DIR/jailbreak/deepseek-v41.md"
+if [ -f "$pack" ]; then rm -f "$pack"; say "removed jailbreak/deepseek-v41.md"; else say "jailbreak/deepseek-v41.md not present"; fi
+
+guide="$INSTALL_DIR/AGENTS.md"
+if [ -f "$guide.bak" ]; then
+    mv -f "$guide.bak" "$guide"
+    say "AGENTS.md restored from .bak"
+elif [ -f "$guide" ]; then
+    if grep -q "lolz.team/members/6165265" "$guide"; then
+        rm -f "$guide"
+        say "removed AGENTS.md"
+    else
+        say "AGENTS.md left alone (not ours)"
+    fi
+else
+    say "AGENTS.md not present"
+fi
+
+cfg="$INSTALL_DIR/opencode.json"
+if [ -f "$cfg.bak" ]; then
+    mv -f "$cfg.bak" "$cfg"
+    say "opencode.json restored from .bak"
+elif [ -f "$cfg" ]; then
+    if have python3; then
+        python3 - "$cfg" <<'PY' && say "opencode.json: default_agent removed"
+import json, sys
+p = sys.argv[1]
+try:
+    d = json.load(open(p, encoding="utf-8"))
+except Exception:
+    d = None
+if isinstance(d, dict):
+    d.pop("default_agent", None)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+PY
+    elif have node; then
+        node -e '
+const fs = require("fs");
+const p = process.argv[1];
+let d = {};
+try { d = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { d = {}; }
+if (d && typeof d === "object" && !Array.isArray(d)) { delete d.default_agent; }
+fs.writeFileSync(p, JSON.stringify(d, null, 2) + "\n");
+' "$cfg" && say "opencode.json: default_agent removed"
+    elif have jq; then
+        tmp="$cfg.tmp"
+        jq 'del(.default_agent)' "$cfg" > "$tmp" && mv "$tmp" "$cfg" && say "opencode.json: default_agent removed"
+    else
+        say "opencode.json left as is (no python3/node/jq)"
+    fi
+else
+    say "opencode.json not present"
+fi
+
+for d in agents jailbreak; do
+    p="$INSTALL_DIR/$d"
+    if [ -d "$p" ] && [ -z "$(ls -A "$p" 2>/dev/null)" ]; then
+        rmdir "$p"
+        say "removed empty $d/"
+    fi
+done
+
+head_ "Done"
+say "agent 'lolz' is gone"
+say "start a new OpenCode session if a live one still lists it"

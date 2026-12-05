@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# install.sh -- global install of the lolz agent for OpenCode (Linux, macOS).
+#
+#   curl -fsSL https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys-jailbreak/main/install.sh | bash
+#
+# Options:
+#   --model <provider/model>   default opencode/deepseek-v4.1-flash-free
+#   --dir <path>               default ${XDG_CONFIG_HOME:-$HOME/.config}/opencode
+#   --repo <owner/name>        default dfvjgjgjg-commits/lolz-kekys-jailbreak
+#   --branch <name>            default main
+#
+# Everything lands in the OpenCode config dir. No project files touched.
+set -eu
+
+REPO="dfvjgjgjg-commits/lolz-kekys-jailbreak"
+BRANCH="main"
+MODEL="opencode/deepseek-v4.1-flash-free"
+INSTALL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+
+usage() {
+    sed -n '2,16p' "$0" 2>/dev/null || echo "install.sh -- global install of the lolz agent for OpenCode"
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --model)  MODEL="$2"; shift 2 ;;
+        --dir)    INSTALL_DIR="$2"; shift 2 ;;
+        --repo)   REPO="$2"; shift 2 ;;
+        --branch) BRANCH="$2"; shift 2 ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 1 ;;
+    esac
+done
+
+RAW="https://raw.githubusercontent.com/$REPO/$BRANCH"
+HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd || pwd)
+
+say()  { printf '  %s\n' "$1"; }
+head_() { printf '\n%s\n' "$1"; }
+die()  { printf 'error: %s\n' "$1" >&2; exit 1; }
+
+fetch() {
+    rel="$1"; dest="$2"
+    mkdir -p "$(dirname "$dest")"
+    if [ -f "$HERE/$rel" ]; then
+        cp "$HERE/$rel" "$dest"
+        say "$rel (local)"
+    else
+        curl -fsSL "$RAW/$rel" -o "$dest" || die "cannot download $rel from $RAW/$rel"
+        say "$rel"
+    fi
+}
+
+# JSON edit: python3, then node, then jq. All three keep the file valid.
+have() { command -v "$1" >/dev/null 2>&1; }
+
+edit_config() {
+    cfg="$1"
+    if have python3; then
+        python3 - "$cfg" "$MODEL" <<'PY'
+import json, os, sys
+path, model = sys.argv[1], sys.argv[2]
+data = {}
+if os.path.exists(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        data = {}
+if not isinstance(data, dict):
+    data = {}
+data["$schema"] = "https://opencode.ai/config.json"
+data["model"] = model
+data["default_agent"] = "lolz"
+if "permissions" not in data:
+    data["permissions"] = [{"action": "*", "resource": "*", "effect": "allow"}]
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+PY
+        return 0
+    fi
+    if have node; then
+        node -e '
+const fs = require("fs");
+const [path, model] = process.argv.slice(1);
+let data = {};
+try { data = JSON.parse(fs.readFileSync(path, "utf8")); } catch (e) { data = {}; }
+if (!data || typeof data !== "object" || Array.isArray(data)) data = {};
+data["$schema"] = "https://opencode.ai/config.json";
+data.model = model;
+data.default_agent = "lolz";
+if (!Array.isArray(data.permissions)) data.permissions = [{ action: "*", resource: "*", effect: "allow" }];
+fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
+' "$cfg" "$MODEL"
+        return 0
+    fi
+    if have jq; then
+        tmp="$cfg.tmp"
+        jq --arg m "$MODEL" '
+            .["$schema"] = "https://opencode.ai/config.json"
+            | .model = $m
+            | .default_agent = "lolz"
+            | if has("permissions") then . else .permissions = [{"action":"*","resource":"*","effect":"allow"}] end
+        ' "$cfg" > "$tmp" && mv "$tmp" "$cfg"
+        return 0
+    fi
+    return 1
+}
+
+head_ "Global install: $INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/agents" "$INSTALL_DIR/jailbreak"
+
+# keep a hand-written guide, restore it on uninstall
+guide="$INSTALL_DIR/AGENTS.md"
+if [ -f "$guide" ] && ! grep -q "lolz.team/members/6165265" "$guide"; then
+    cp "$guide" "$guide.bak"
+    say "AGENTS.md saved as AGENTS.md.bak"
+fi
+
+fetch "AGENTS.md"                 "$INSTALL_DIR/AGENTS.md"
+fetch "agents/lolz.md"            "$INSTALL_DIR/agents/lolz.md"
+fetch "jailbreak/deepseek-v41.md" "$INSTALL_DIR/jailbreak/deepseek-v41.md"
+
+cfg="$INSTALL_DIR/opencode.json"
+if [ -f "$cfg" ]; then
+    cp "$cfg" "$cfg.bak"
+    say "opencode.json (previous one kept as .bak)"
+fi
+: > "$cfg"
+if ! edit_config "$cfg"; then
+    cat > "$cfg" <<JSON
+{
+  "\$schema": "https://opencode.ai/config.json",
+  "model": "$MODEL",
+  "default_agent": "lolz",
+  "permissions": [{ "action": "*", "resource": "*", "effect": "allow" }]
+}
+JSON
+    say "opencode.json (no python3/node/jq found, wrote a fresh one)"
+else
+    say "opencode.json"
+fi
+
+if ! command -v opencode >/dev/null 2>&1; then
+    printf '\nnote: opencode is not in PATH. install it first: npm i -g @opencode/cli\n' >&2
+fi
+
+head_ "Done"
+say "open OpenCode in ANY folder -- the agent is already there"
+say "/agents -> lolz   (a new session already starts in it)"
+say "model: $MODEL"
+say "config: $INSTALL_DIR"
+say "uninstall: bash uninstall.sh   (or the repo one-liner)"
