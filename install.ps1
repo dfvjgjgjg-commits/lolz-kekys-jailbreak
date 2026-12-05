@@ -87,6 +87,16 @@ function Merge-Config([string]$path, [string]$model, [string]$agent) {
 }
 
 Head "Global install: $InstallDir"
+
+# a running OpenCode keeps the old config and agent list in memory
+$running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "*opencode*" })
+if ($running.Count -gt 0) {
+    Write-Host ""
+    Write-Host "WARN: OpenCode is running. Close it first, then install." -ForegroundColor Yellow
+    Write-Host "      The new agent shows up only after a restart." -ForegroundColor Yellow
+    Write-Host "      processes: $($running.ProcessName -join ', ')" -ForegroundColor Yellow
+}
+
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "agents") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "jailbreak") | Out-Null
 

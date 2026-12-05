@@ -109,6 +109,13 @@ fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
 }
 
 head_ "Global install: $INSTALL_DIR"
+
+# a running OpenCode keeps the old config and agent list in memory
+if command -v pgrep >/dev/null 2>&1 && pgrep -f "opencode" >/dev/null 2>&1; then
+    printf '\nWARN: OpenCode looks like it is running. Close it first, then install.\n' >&2
+    printf '      The new agent shows up only after a restart.\n' >&2
+fi
+
 mkdir -p "$INSTALL_DIR/agents" "$INSTALL_DIR/jailbreak"
 
 # keep a hand-written guide, restore it on uninstall
