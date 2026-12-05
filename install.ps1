@@ -8,7 +8,7 @@
 param(
     [string]$Model = "opencode/deepseek-v4.1-flash-free",
     [string]$InstallDir = "",
-    [string]$Repo = "dfvjgjgjg-commits/lolz-kekys",
+    [string]$Repo = "dfvjgjgjg-commits/lolz-kekys-jailbreak",
     [string]$Branch = "main"
 )
 

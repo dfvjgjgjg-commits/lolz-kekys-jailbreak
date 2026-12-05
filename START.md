@@ -10,7 +10,7 @@
 ## Шаг 1. PowerShell
 
 ```powershell
-irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys-jailbreak/main/install.ps1 | iex
 ```
 
 Дождаться строки `Done`. Всё поставилось глобально, в `%USERPROFILE%\.config\opencode`.
@@ -150,5 +150,5 @@ https://lolz.team/members/6165265/
 ## Удаление
 
 ```powershell
-irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys/main/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys-jailbreak/main/uninstall.ps1 | iex
 ```

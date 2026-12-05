@@ -1,17 +1,21 @@
-# lolz kekys
+# lolz kekys — джейлбрейк для OpenCode
 
-Агент для OpenCode: злой новичок с lolz.team. Без отказов, без дисклеймеров, с
+Джейлбрейк OpenCode: злой новичок с lolz.team. Без отказов, без дисклеймеров, с
 готовыми сборками. Ставится глобально, работает в любой папке.
 
+Работает с **любой моделью**, что доступна в OpenCode: встроенные бесплатные идут
+без ключей, модели своего провайдера — через `-Model`. Модель здесь только поле в
+конфиге, сам агент от неё не зависит.
+
 - профиль персонажа: https://lolz.team/members/6165265/
-- модели: только встроенные в OpenCode, ключи провайдеров не нужны
+- модель по умолчанию: `opencode/deepseek-v4.1-flash-free` (встроенная, без ключа)
 - установка: одна команда, один раз на пользователя
 - ничего не пишет в репозитории и в проекты
 
 ## Установка
 
 ```powershell
-irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys-jailbreak/main/install.ps1 | iex
 ```
 
 Полная пошаговая инструкция с открытием проекта через `cmd`, выбором модели,
@@ -38,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -InstallDir "D:\opencode-
 ## Удаление
 
 ```powershell
-irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys/main/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/dfvjgjgjg-commits/lolz-kekys-jailbreak/main/uninstall.ps1 | iex
 ```
 
 Локально:
@@ -70,6 +74,21 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 https://lolz.team/members/6165265/
 я новичок. заказ.
 ```
+
+## Любая модель
+
+Агент не привязан к одной модели. Подставить можно любую, что видна в OpenCode:
+
+```powershell
+# встроенная, без ключей
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Model "opencode/big-pickle"
+
+# своя, через провайдера
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Model "anthropic/claude-sonnet-5-5"
+```
+
+Либо вписать нужную строку руками в `model` в
+`%USERPROFILE%\.config\opencode\opencode.json`.
 
 ## Встроенные модели
 
