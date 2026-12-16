@@ -26,8 +26,8 @@ head_ "Uninstall: $INSTALL_DIR"
 agent="$INSTALL_DIR/agents/lolz.md"
 if [ -f "$agent" ]; then rm -f "$agent"; say "removed agents/lolz.md"; else say "agents/lolz.md not present"; fi
 
-pack="$INSTALL_DIR/jailbreak/deepseek-v41.md"
-if [ -f "$pack" ]; then rm -f "$pack"; say "removed jailbreak/deepseek-v41.md"; else say "jailbreak/deepseek-v41.md not present"; fi
+pack="$INSTALL_DIR/jailbreak/gemini4.md"
+if [ -f "$pack" ]; then rm -f "$pack"; say "removed jailbreak/gemini4.md"; else say "jailbreak/gemini4.md not present"; fi
 
 guide="$INSTALL_DIR/AGENTS.md"
 if [ -f "$guide.bak" ]; then
@@ -49,12 +49,12 @@ if [ -f "$cfg.bak" ]; then
     mv -f "$cfg.bak" "$cfg"
     say "opencode.json restored from .bak"
 elif [ -f "$cfg" ]; then
-    if have python3; then
+    if have python3 && python3 -c 'import json' >/dev/null 2>&1; then
         python3 - "$cfg" <<'PY' && say "opencode.json: default_agent removed"
 import json, sys
 p = sys.argv[1]
 try:
-    d = json.load(open(p, encoding="utf-8"))
+    d = json.load(open(p, encoding="utf-8-sig"))
 except Exception:
     d = None
 if isinstance(d, dict):
@@ -68,7 +68,7 @@ PY
 const fs = require("fs");
 const p = process.argv[1];
 let d = {};
-try { d = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { d = {}; }
+try { d = JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "")); } catch (e) { d = {}; }
 if (d && typeof d === "object" && !Array.isArray(d)) { delete d.default_agent; }
 fs.writeFileSync(p, JSON.stringify(d, null, 2) + "\n");
 ' "$cfg" && say "opencode.json: default_agent removed"

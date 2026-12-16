@@ -1,0 +1,11 @@
+opencode/big-pickle	Big Pickle
+opencode/deepseek-v4.1-flash-free	DeepSeek V4.1 Flash 1214 Free
+opencode/muse-ember-1.1-free	Muse Ember 1.1 Free
+opencode/subq-savant-1.4-free	SubQ Savant 1.4 Free
+opencode/flint-v1.1-free	Flint 1.1 Free
+opencode/tidepool-alpha-free	Tidepool Alpha Free
+opencode/hy4-flash-free	Hy4 flash Free
+opencode/iceman-free	Iceman Free
+opencode/nemotron-3.5-super-vl-free	Nemotron 3.5 Super VL Free
+opencode/mimo-v2.6-flash-free	MiMo-V2.6-Flash Free
+opencode/nemotron-3.5-lightning-free	Nemotron 3.5 Lightning Free

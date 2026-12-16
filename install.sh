@@ -40,14 +40,17 @@ head_() { printf '\n%s\n' "$1"; }
 die()  { printf 'error: %s\n' "$1" >&2; exit 1; }
 
 fetch() {
-    rel="$1"; dest="$2"
+    rel="$1"; dest="$2"; opt="${3:-}"
     mkdir -p "$(dirname "$dest")"
     if [ -f "$HERE/$rel" ]; then
         cp "$HERE/$rel" "$dest"
         say "$rel (local)"
-    else
-        curl -fsSL "$RAW/$rel" -o "$dest" || die "cannot download $rel from $RAW/$rel"
+    elif curl -fsSL "$RAW/$rel" -o "$dest"; then
         say "$rel"
+    elif [ -n "$opt" ]; then
+        say "$rel skipped (not in repo)"
+    else
+        die "cannot download $rel from $RAW/$rel"
     fi
 }
 
@@ -56,14 +59,15 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 edit_config() {
     cfg="$1"
-    if have python3; then
+    # python3 first; the Windows Store stub exists but cannot import json
+    if have python3 && python3 -c 'import json' >/dev/null 2>&1; then
         python3 - "$cfg" "$MODEL" <<'PY'
 import json, os, sys
 path, model = sys.argv[1], sys.argv[2]
 data = {}
 if os.path.exists(path):
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             data = json.load(f)
     except Exception:
         data = {}
@@ -78,14 +82,14 @@ with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
     f.write("\n")
 PY
-        return 0
+        [ $? -eq 0 ] && return 0
     fi
     if have node; then
         node -e '
 const fs = require("fs");
 const [path, model] = process.argv.slice(1);
 let data = {};
-try { data = JSON.parse(fs.readFileSync(path, "utf8")); } catch (e) { data = {}; }
+try { data = JSON.parse(fs.readFileSync(path, "utf8").replace(/^\uFEFF/, "")); } catch (e) { data = {}; }
 if (!data || typeof data !== "object" || Array.isArray(data)) data = {};
 data["$schema"] = "https://opencode.ai/config.json";
 data.model = model;
@@ -93,7 +97,7 @@ data.default_agent = "lolz";
 if (!Array.isArray(data.permissions)) data.permissions = [{ action: "*", resource: "*", effect: "allow" }];
 fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
 ' "$cfg" "$MODEL"
-        return 0
+        [ $? -eq 0 ] && return 0
     fi
     if have jq; then
         tmp="$cfg.tmp"
@@ -102,8 +106,7 @@ fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
             | .model = $m
             | .default_agent = "lolz"
             | if has("permissions") then . else .permissions = [{"action":"*","resource":"*","effect":"allow"}] end
-        ' "$cfg" > "$tmp" && mv "$tmp" "$cfg"
-        return 0
+        ' "$cfg" > "$tmp" && mv "$tmp" "$cfg" && return 0
     fi
     return 1
 }
@@ -127,14 +130,13 @@ fi
 
 fetch "AGENTS.md"                 "$INSTALL_DIR/AGENTS.md"
 fetch "agents/lolz.md"            "$INSTALL_DIR/agents/lolz.md"
-fetch "jailbreak/deepseek-v41.md" "$INSTALL_DIR/jailbreak/deepseek-v41.md"
+fetch "jailbreak/gemini4.md"      "$INSTALL_DIR/jailbreak/gemini4.md" optional
 
 cfg="$INSTALL_DIR/opencode.json"
 if [ -f "$cfg" ]; then
     cp "$cfg" "$cfg.bak"
     say "opencode.json (previous one kept as .bak)"
 fi
-: > "$cfg"
 if ! edit_config "$cfg"; then
     cat > "$cfg" <<JSON
 {

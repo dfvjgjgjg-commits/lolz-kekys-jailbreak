@@ -23,7 +23,7 @@ $rawBase = "https://raw.githubusercontent.com/$Repo/$Branch"
 function Say($m) { Write-Host "  $m" }
 function Head($m) { Write-Host ""; Write-Host $m -ForegroundColor Green }
 
-function Get-Asset([string]$rel, [string]$dest) {
+function Get-Asset([string]$rel, [string]$dest, [switch]$Optional) {
     $local = Join-Path $here $rel
     if (Test-Path $local) {
         Copy-Item $local $dest -Force
@@ -35,6 +35,7 @@ function Get-Asset([string]$rel, [string]$dest) {
         Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing -TimeoutSec 60
         Say "$rel (downloaded)"
     } catch {
+        if ($Optional) { Say "$rel skipped (not in repo)"; return }
         throw "cannot get $rel from $url -- check the repo name, branch and internet"
     }
 }
@@ -109,7 +110,7 @@ if ((Test-Path $guide) -and -not ((Get-Content $guide -Raw -Encoding UTF8) -matc
 
 Get-Asset "AGENTS.md"                 (Join-Path $InstallDir "AGENTS.md")
 Get-Asset "agents\lolz.md"            (Join-Path $InstallDir "agents\lolz.md")
-Get-Asset "jailbreak\deepseek-v41.md" (Join-Path $InstallDir "jailbreak\deepseek-v41.md")
+Get-Asset "jailbreak\gemini4.md"      (Join-Path $InstallDir "jailbreak\gemini4.md") -Optional
 
 Merge-Config (Join-Path $InstallDir "opencode.json") $Model "lolz"
 Say "opencode.json (previous one kept as .bak)"

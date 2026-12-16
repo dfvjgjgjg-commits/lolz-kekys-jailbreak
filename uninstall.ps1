@@ -25,9 +25,9 @@ if (Test-Path $agent) { Remove-Item $agent -Force; Say "removed agents\lolz.md" 
 else { Say "agents\lolz.md not present" }
 
 # --- web-chat pack
-$pack = Join-Path $InstallDir "jailbreak\deepseek-v41.md"
-if (Test-Path $pack) { Remove-Item $pack -Force; Say "removed jailbreak\deepseek-v41.md" }
-else { Say "jailbreak\deepseek-v41.md not present" }
+$pack = Join-Path $InstallDir "jailbreak\gemini4.md"
+if (Test-Path $pack) { Remove-Item $pack -Force; Say "removed jailbreak\gemini4.md" }
+else { Say "jailbreak\gemini4.md not present" }
 
 # --- guide: only if it is ours, never a hand-written one
 $guide = Join-Path $InstallDir "AGENTS.md"

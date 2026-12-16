@@ -1,0 +1,7 @@
+# generated test output
+test/*.txt
+!test/models.txt
+
+# local-only files
+*.bak
+*.log
