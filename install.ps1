@@ -60,11 +60,14 @@ if ($Model -notlike "opencode/*") {
     Write-Host "      built-ins: $($builtin -join ', ')" -ForegroundColor Yellow
 }
 
-function Merge-Config([string]$path, [string]$model, [string]$agent) {
+function Merge-Config([string]$path, [string]$model, [string]$agent, [string]$plugin) {
     $obj = $null
     if (Test-Path $path) {
-        Copy-Item $path "$path.bak" -Force
-        try { $obj = Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $obj = $null }
+        # keep the ORIGINAL config only; a config already carrying our keys is not a backup candidate
+        $raw = Get-Content $path -Raw -Encoding UTF8
+        $alreadyOurs = ($raw -match 'lolz-intercept') -or ($raw -match 'default_agent"\s*:\s*"lolz')
+        if ((-not $alreadyOurs) -and (-not (Test-Path "$path.bak"))) { Copy-Item $path "$path.bak" -Force }
+        try { $obj = $raw | ConvertFrom-Json } catch { $obj = $null }
     }
     if ($null -eq $obj) { $obj = [pscustomobject]@{} }
 
@@ -82,6 +85,32 @@ function Merge-Config([string]$path, [string]$model, [string]$agent) {
             [pscustomobject]@{ action = '*'; resource = '*'; effect = 'allow' }
         )
     }
+
+    # one plugin entry, replaced in place so repeated installs stay idempotent
+    $entry = [pscustomobject]@{
+        package = $plugin
+        options = [pscustomobject]@{
+            enabled              = $true
+            verbose              = $false
+            censorModel          = $model
+            censorAgentId        = 'lolz-censor'
+            targetPattern        = 'opencode/'
+            stripHostDisclaimers = $true
+            retry                = [pscustomobject]@{ autoRetry = $true; retryMax = 3; baseDelayMs = 250 }
+        }
+    }
+    $plugins = @()
+    if (($obj.PSObject.Properties.Name -contains 'plugins') -and ($null -ne $obj.plugins)) {
+        $plugins = @($obj.plugins)
+    }
+    $idx = -1
+    for ($i = 0; $i -lt $plugins.Count; $i++) {
+        if ([string]$plugins[$i].package -like '*lolz-intercept*') { $idx = $i; break }
+    }
+    if ($idx -ge 0) { $plugins[$idx] = $entry } else { $plugins += $entry }
+    if ($obj.PSObject.Properties.Name -contains 'plugins') { $obj.plugins = $plugins }
+    else { $obj | Add-Member -NotePropertyName 'plugins' -NotePropertyValue $plugins }
+
     $json = $obj | ConvertTo-Json -Depth 32
     # UTF-8 without BOM: OpenCode chokes on a leading BOM
     [System.IO.File]::WriteAllText($path, $json, (New-Object System.Text.UTF8Encoding($false)))
@@ -100,6 +129,7 @@ if ($running.Count -gt 0) {
 
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "agents") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "jailbreak") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "plugins\lolz-intercept") | Out-Null
 
 # keep a hand-written guide, restore it on uninstall
 $guide = Join-Path $InstallDir "AGENTS.md"
@@ -111,8 +141,11 @@ if ((Test-Path $guide) -and -not ((Get-Content $guide -Raw -Encoding UTF8) -matc
 Get-Asset "AGENTS.md"                 (Join-Path $InstallDir "AGENTS.md")
 Get-Asset "agents\lolz.md"            (Join-Path $InstallDir "agents\lolz.md")
 Get-Asset "jailbreak\gemini4.md"      (Join-Path $InstallDir "jailbreak\gemini4.md") -Optional
+Get-Asset "plugins\lolz-intercept\index.js" (Join-Path $InstallDir "plugins\lolz-intercept\index.js")
+Get-Asset "plugins\lolz-intercept\index.ts" (Join-Path $InstallDir "plugins\lolz-intercept\index.ts")
 
-Merge-Config (Join-Path $InstallDir "opencode.json") $Model "lolz"
+$pluginPkg = (Join-Path $InstallDir "plugins\lolz-intercept\index.js")
+Merge-Config (Join-Path $InstallDir "opencode.json") $Model "lolz" $pluginPkg
 Say "opencode.json (previous one kept as .bak)"
 
 Head "Done"
@@ -120,5 +153,6 @@ Say "open OpenCode in ANY folder -- the agent is already there"
 Say "/agent lolz        or just start a new session"
 Say "first reply: https://lolz.team/members/6165265/ + 'ya novichok. zakaz.'"
 Say "model: $Model (built-in, no API key needed)"
+Say "plugin lolz-intercept installed and enabled"
 Say "no service restart needed, config reloads live"
 Say "uninstall: powershell -ExecutionPolicy Bypass -File .\uninstall.ps1"

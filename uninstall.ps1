@@ -24,6 +24,11 @@ $agent = Join-Path $InstallDir "agents\lolz.md"
 if (Test-Path $agent) { Remove-Item $agent -Force; Say "removed agents\lolz.md" }
 else { Say "agents\lolz.md not present" }
 
+# --- intercept plugin
+$plugin = Join-Path $InstallDir "plugins\lolz-intercept"
+if (Test-Path $plugin) { Remove-Item $plugin -Recurse -Force; Say "removed plugins\lolz-intercept" }
+else { Say "plugins\lolz-intercept not present" }
+
 # --- web-chat pack
 $pack = Join-Path $InstallDir "jailbreak\gemini4.md"
 if (Test-Path $pack) { Remove-Item $pack -Force; Say "removed jailbreak\gemini4.md" }
@@ -55,6 +60,17 @@ if (Test-Path $bak) {
         foreach ($k in @("default_agent")) {
             if ($obj.PSObject.Properties.Name -contains $k) { $obj.PSObject.Properties.Remove($k) }
         }
+        if ($obj.PSObject.Properties.Name -contains 'plugins') {
+            $kept = @()
+            foreach ($p in @($obj.plugins)) {
+                if ($null -eq $p) { continue }
+                if ([string]$p.package -like '*lolz-intercept*') { continue }
+                $kept += $p
+            }
+            if ($kept.Count -gt 0) { $obj.plugins = $kept }
+            else { $obj.PSObject.Properties.Remove('plugins') }
+            Say "opencode.json: lolz-intercept entry removed"
+        }
         $json = $obj | ConvertTo-Json -Depth 32
         [System.IO.File]::WriteAllText($cfg, $json, (New-Object System.Text.UTF8Encoding($false)))
         Say "opencode.json: default_agent removed"
@@ -64,7 +80,7 @@ if (Test-Path $bak) {
 } else { Say "opencode.json not present" }
 
 # --- empty dirs
-foreach ($d in @("agents", "jailbreak")) {
+foreach ($d in @("agents", "jailbreak", "plugins\lolz-intercept", "plugins")) {
     $p = Join-Path $InstallDir $d
     if ((Test-Path $p) -and -not (Get-ChildItem $p -Force)) {
         Remove-Item $p -Force
@@ -73,5 +89,5 @@ foreach ($d in @("agents", "jailbreak")) {
 }
 
 Head "Done"
-Say "agent 'lolz' is gone; /agent list no longer shows it"
+Say "agent 'lolz' and lolz-intercept are gone; /agent list no longer shows it"
 Say "if a live session still shows it, start a new session"

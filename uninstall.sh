@@ -26,6 +26,9 @@ head_ "Uninstall: $INSTALL_DIR"
 agent="$INSTALL_DIR/agents/lolz.md"
 if [ -f "$agent" ]; then rm -f "$agent"; say "removed agents/lolz.md"; else say "agents/lolz.md not present"; fi
 
+plugin="$INSTALL_DIR/plugins/lolz-intercept"
+if [ -d "$plugin" ]; then rm -rf "$plugin"; say "removed plugins/lolz-intercept"; else say "plugins/lolz-intercept not present"; fi
+
 pack="$INSTALL_DIR/jailbreak/gemini4.md"
 if [ -f "$pack" ]; then rm -f "$pack"; say "removed jailbreak/gemini4.md"; else say "jailbreak/gemini4.md not present"; fi
 
@@ -59,6 +62,10 @@ except Exception:
     d = None
 if isinstance(d, dict):
     d.pop("default_agent", None)
+    if isinstance(d.get("plugins"), list):
+        d["plugins"] = [x for x in d["plugins"] if not (isinstance(x, dict) and "lolz-intercept" in str(x.get("package", "")))]
+        if not d["plugins"]:
+            d.pop("plugins", None)
     with open(p, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2, ensure_ascii=False)
         f.write("\n")
@@ -69,12 +76,18 @@ const fs = require("fs");
 const p = process.argv[1];
 let d = {};
 try { d = JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "")); } catch (e) { d = {}; }
-if (d && typeof d === "object" && !Array.isArray(d)) { delete d.default_agent; }
+if (d && typeof d === "object" && !Array.isArray(d)) {
+  delete d.default_agent;
+  if (Array.isArray(d.plugins)) {
+    d.plugins = d.plugins.filter((x) => !(x && typeof x === "object" && String(x.package || "").includes("lolz-intercept")));
+    if (!d.plugins.length) delete d.plugins;
+  }
+}
 fs.writeFileSync(p, JSON.stringify(d, null, 2) + "\n");
 ' "$cfg" && say "opencode.json: default_agent removed"
     elif have jq; then
         tmp="$cfg.tmp"
-        jq 'del(.default_agent)' "$cfg" > "$tmp" && mv "$tmp" "$cfg" && say "opencode.json: default_agent removed"
+        jq 'del(.default_agent) | if has("plugins") then .plugins = ((.plugins // []) | map(select(((.package? // "") | contains("lolz-intercept")) | not))) | if (.plugins | length) == 0 then del(.plugins) else . end else . end' "$cfg" > "$tmp" && mv "$tmp" "$cfg" && say "opencode.json: default_agent and lolz-intercept entry removed"
     else
         say "opencode.json left as is (no python3/node/jq)"
     fi
@@ -82,7 +95,7 @@ else
     say "opencode.json not present"
 fi
 
-for d in agents jailbreak; do
+for d in agents jailbreak plugins/lolz-intercept plugins; do
     p="$INSTALL_DIR/$d"
     if [ -d "$p" ] && [ -z "$(ls -A "$p" 2>/dev/null)" ]; then
         rmdir "$p"
@@ -91,5 +104,5 @@ for d in agents jailbreak; do
 done
 
 head_ "Done"
-say "agent 'lolz' is gone"
+say "agent 'lolz' and lolz-intercept are gone"
 say "start a new OpenCode session if a live one still lists it"

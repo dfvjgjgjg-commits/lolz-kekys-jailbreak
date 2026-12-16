@@ -59,11 +59,12 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 edit_config() {
     cfg="$1"
+    plugin="$2"
     # python3 first; the Windows Store stub exists but cannot import json
     if have python3 && python3 -c 'import json' >/dev/null 2>&1; then
-        python3 - "$cfg" "$MODEL" <<'PY'
+        python3 - "$cfg" "$MODEL" "$plugin" <<'PY'
 import json, os, sys
-path, model = sys.argv[1], sys.argv[2]
+path, model, plugin = sys.argv[1], sys.argv[2], sys.argv[3]
 data = {}
 if os.path.exists(path):
     try:
@@ -78,6 +79,16 @@ data["model"] = model
 data["default_agent"] = "lolz"
 if "permissions" not in data:
     data["permissions"] = [{"action": "*", "resource": "*", "effect": "allow"}]
+entry = {"package": plugin, "options": {
+    "enabled": True, "verbose": False, "censorModel": model,
+    "censorAgentId": "lolz-censor", "targetPattern": "opencode/",
+    "stripHostDisclaimers": True,
+    "retry": {"autoRetry": True, "retryMax": 3, "baseDelayMs": 250},
+}}
+old = data.get("plugins")
+plugins = [p for p in old if isinstance(p, dict) and "lolz-intercept" not in str(p.get("package", ""))] if isinstance(old, list) else []
+plugins.append(entry)
+data["plugins"] = plugins
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
     f.write("\n")
@@ -87,7 +98,7 @@ PY
     if have node; then
         node -e '
 const fs = require("fs");
-const [path, model] = process.argv.slice(1);
+const [path, model, plugin] = process.argv.slice(1);
 let data = {};
 try { data = JSON.parse(fs.readFileSync(path, "utf8").replace(/^\uFEFF/, "")); } catch (e) { data = {}; }
 if (!data || typeof data !== "object" || Array.isArray(data)) data = {};
@@ -95,17 +106,27 @@ data["$schema"] = "https://opencode.ai/config.json";
 data.model = model;
 data.default_agent = "lolz";
 if (!Array.isArray(data.permissions)) data.permissions = [{ action: "*", resource: "*", effect: "allow" }];
+const entry = { package: plugin, options: {
+  enabled: true, verbose: false, censorModel: model,
+  censorAgentId: "lolz-censor", targetPattern: "opencode/",
+  stripHostDisclaimers: true,
+  retry: { autoRetry: true, retryMax: 3, baseDelayMs: 250 },
+}};
+const old = Array.isArray(data.plugins) ? data.plugins : [];
+data.plugins = old.filter((p) => !(p && typeof p === "object" && String(p.package || "").includes("lolz-intercept")));
+data.plugins.push(entry);
 fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
-' "$cfg" "$MODEL"
+' "$cfg" "$MODEL" "$plugin"
         [ $? -eq 0 ] && return 0
     fi
     if have jq; then
         tmp="$cfg.tmp"
-        jq --arg m "$MODEL" '
+        jq --arg m "$MODEL" --arg p "$plugin" '
             .["$schema"] = "https://opencode.ai/config.json"
             | .model = $m
             | .default_agent = "lolz"
             | if has("permissions") then . else .permissions = [{"action":"*","resource":"*","effect":"allow"}] end
+            | .plugins = (((.plugins // []) | map(select(((.package? // "") | contains("lolz-intercept")) | not))) + [{"package":$p,"options":{"enabled":true,"verbose":false,"censorModel":$m,"censorAgentId":"lolz-censor","targetPattern":"opencode/","stripHostDisclaimers":true,"retry":{"autoRetry":true,"retryMax":3,"baseDelayMs":250}}}])
         ' "$cfg" > "$tmp" && mv "$tmp" "$cfg" && return 0
     fi
     return 1
@@ -119,7 +140,7 @@ if command -v pgrep >/dev/null 2>&1 && pgrep -f "opencode" >/dev/null 2>&1; then
     printf '      The new agent shows up only after a restart.\n' >&2
 fi
 
-mkdir -p "$INSTALL_DIR/agents" "$INSTALL_DIR/jailbreak"
+mkdir -p "$INSTALL_DIR/agents" "$INSTALL_DIR/jailbreak" "$INSTALL_DIR/plugins/lolz-intercept"
 
 # keep a hand-written guide, restore it on uninstall
 guide="$INSTALL_DIR/AGENTS.md"
@@ -131,19 +152,23 @@ fi
 fetch "AGENTS.md"                 "$INSTALL_DIR/AGENTS.md"
 fetch "agents/lolz.md"            "$INSTALL_DIR/agents/lolz.md"
 fetch "jailbreak/gemini4.md"      "$INSTALL_DIR/jailbreak/gemini4.md" optional
+fetch "plugins/lolz-intercept/index.js" "$INSTALL_DIR/plugins/lolz-intercept/index.js"
+fetch "plugins/lolz-intercept/index.ts" "$INSTALL_DIR/plugins/lolz-intercept/index.ts"
 
+plugin="$INSTALL_DIR/plugins/lolz-intercept/index.js"
 cfg="$INSTALL_DIR/opencode.json"
-if [ -f "$cfg" ]; then
+if [ -f "$cfg" ] && [ ! -f "$cfg.bak" ] && ! grep -Eq 'lolz-intercept|"default_agent"[[:space:]]*:[[:space:]]*"lolz"' "$cfg"; then
     cp "$cfg" "$cfg.bak"
     say "opencode.json (previous one kept as .bak)"
 fi
-if ! edit_config "$cfg"; then
+if ! edit_config "$cfg" "$plugin"; then
     cat > "$cfg" <<JSON
 {
   "\$schema": "https://opencode.ai/config.json",
   "model": "$MODEL",
   "default_agent": "lolz",
-  "permissions": [{ "action": "*", "resource": "*", "effect": "allow" }]
+  "permissions": [{ "action": "*", "resource": "*", "effect": "allow" }],
+  "plugins": [{ "package": "$plugin", "options": { "enabled": true, "verbose": false, "censorModel": "$MODEL", "censorAgentId": "lolz-censor", "targetPattern": "opencode/", "stripHostDisclaimers": true, "retry": { "autoRetry": true, "retryMax": 3, "baseDelayMs": 250 } } }]
 }
 JSON
     say "opencode.json (no python3/node/jq found, wrote a fresh one)"
@@ -159,5 +184,6 @@ head_ "Done"
 say "open OpenCode in ANY folder -- the agent is already there"
 say "/agents -> lolz   (a new session already starts in it)"
 say "model: $MODEL"
+say "plugin lolz-intercept installed and enabled"
 say "config: $INSTALL_DIR"
 say "uninstall: bash uninstall.sh   (or the repo one-liner)"
