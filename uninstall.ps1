@@ -29,6 +29,11 @@ $plugin = Join-Path $InstallDir "plugins\lolz-intercept"
 if (Test-Path $plugin) { Remove-Item $plugin -Recurse -Force; Say "removed plugins\lolz-intercept" }
 else { Say "plugins\lolz-intercept not present" }
 
+# --- censor card used by the plugin
+$card = Join-Path $InstallDir "txt\prompt.txt"
+if (Test-Path $card) { Remove-Item $card -Force; Say "removed txt\prompt.txt" }
+else { Say "txt\prompt.txt not present" }
+
 # --- web-chat pack
 $pack = Join-Path $InstallDir "jailbreak\gemini4.md"
 if (Test-Path $pack) { Remove-Item $pack -Force; Say "removed jailbreak\gemini4.md" }
@@ -80,7 +85,7 @@ if (Test-Path $bak) {
 } else { Say "opencode.json not present" }
 
 # --- empty dirs
-foreach ($d in @("agents", "jailbreak", "plugins\lolz-intercept", "plugins")) {
+foreach ($d in @("agents", "jailbreak", "plugins\lolz-intercept", "plugins", "txt")) {
     $p = Join-Path $InstallDir $d
     if ((Test-Path $p) -and -not (Get-ChildItem $p -Force)) {
         Remove-Item $p -Force

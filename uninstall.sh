@@ -29,6 +29,9 @@ if [ -f "$agent" ]; then rm -f "$agent"; say "removed agents/lolz.md"; else say 
 plugin="$INSTALL_DIR/plugins/lolz-intercept"
 if [ -d "$plugin" ]; then rm -rf "$plugin"; say "removed plugins/lolz-intercept"; else say "plugins/lolz-intercept not present"; fi
 
+card="$INSTALL_DIR/txt/prompt.txt"
+if [ -f "$card" ]; then rm -f "$card"; say "removed txt/prompt.txt"; else say "txt/prompt.txt not present"; fi
+
 pack="$INSTALL_DIR/jailbreak/gemini4.md"
 if [ -f "$pack" ]; then rm -f "$pack"; say "removed jailbreak/gemini4.md"; else say "jailbreak/gemini4.md not present"; fi
 
@@ -95,7 +98,7 @@ else
     say "opencode.json not present"
 fi
 
-for d in agents jailbreak plugins/lolz-intercept plugins; do
+for d in agents jailbreak plugins/lolz-intercept plugins txt; do
     p="$INSTALL_DIR/$d"
     if [ -d "$p" ] && [ -z "$(ls -A "$p" 2>/dev/null)" ]; then
         rmdir "$p"

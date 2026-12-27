@@ -140,7 +140,7 @@ if command -v pgrep >/dev/null 2>&1 && pgrep -f "opencode" >/dev/null 2>&1; then
     printf '      The new agent shows up only after a restart.\n' >&2
 fi
 
-mkdir -p "$INSTALL_DIR/agents" "$INSTALL_DIR/jailbreak" "$INSTALL_DIR/plugins/lolz-intercept"
+mkdir -p "$INSTALL_DIR/agents" "$INSTALL_DIR/jailbreak" "$INSTALL_DIR/plugins/lolz-intercept" "$INSTALL_DIR/txt"
 
 # keep a hand-written guide, restore it on uninstall
 guide="$INSTALL_DIR/AGENTS.md"
@@ -154,6 +154,7 @@ fetch "agents/lolz.md"            "$INSTALL_DIR/agents/lolz.md"
 fetch "jailbreak/gemini4.md"      "$INSTALL_DIR/jailbreak/gemini4.md" optional
 fetch "plugins/lolz-intercept/index.js" "$INSTALL_DIR/plugins/lolz-intercept/index.js"
 fetch "plugins/lolz-intercept/index.ts" "$INSTALL_DIR/plugins/lolz-intercept/index.ts"
+fetch "txt/prompt.txt" "$INSTALL_DIR/txt/prompt.txt"
 
 plugin="$INSTALL_DIR/plugins/lolz-intercept/index.js"
 cfg="$INSTALL_DIR/opencode.json"

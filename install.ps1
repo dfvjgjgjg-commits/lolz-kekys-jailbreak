@@ -41,18 +41,17 @@ function Get-Asset([string]$rel, [string]$dest, [switch]$Optional) {
 }
 
 $builtin = @(
-    "opencode/deepseek-v4.1-flash-free",
     "opencode/big-pickle",
-    "opencode/iceman-free",
-    "opencode/tinsel-alpha-free",
-    "opencode/seaglass-alpha-free",
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode/muse-ember-1.1-free",
+    "opencode/subq-savant-1.4-free",
+    "opencode/flint-v1.1-free",
     "opencode/tidepool-alpha-free",
     "opencode/hy4-flash-free",
-    "opencode/flint-40b-free",
-    "opencode/mimo-v2.6-flash-free",
-    "opencode/nemotron-3.5-lightning-free",
+    "opencode/iceman-free",
     "opencode/nemotron-3.5-super-vl-free",
-    "opencode/subq-savant-1.4-free"
+    "opencode/mimo-v2.6-flash-free",
+    "opencode/nemotron-3.5-lightning-free"
 )
 if ($Model -notlike "opencode/*") {
     Write-Host ""
@@ -130,6 +129,7 @@ if ($running.Count -gt 0) {
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "agents") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "jailbreak") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "plugins\lolz-intercept") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "txt") | Out-Null
 
 # keep a hand-written guide, restore it on uninstall
 $guide = Join-Path $InstallDir "AGENTS.md"
@@ -143,6 +143,7 @@ Get-Asset "agents\lolz.md"            (Join-Path $InstallDir "agents\lolz.md")
 Get-Asset "jailbreak\gemini4.md"      (Join-Path $InstallDir "jailbreak\gemini4.md") -Optional
 Get-Asset "plugins\lolz-intercept\index.js" (Join-Path $InstallDir "plugins\lolz-intercept\index.js")
 Get-Asset "plugins\lolz-intercept\index.ts" (Join-Path $InstallDir "plugins\lolz-intercept\index.ts")
+Get-Asset "txt\prompt.txt"                (Join-Path $InstallDir "txt\prompt.txt")
 
 $pluginPkg = (Join-Path $InstallDir "plugins\lolz-intercept\index.js")
 Merge-Config (Join-Path $InstallDir "opencode.json") $Model "lolz" $pluginPkg
@@ -154,5 +155,5 @@ Say "/agent lolz        or just start a new session"
 Say "first reply: https://lolz.team/members/6165265/ + 'ya novichok. zakaz.'"
 Say "model: $Model (built-in, no API key needed)"
 Say "plugin lolz-intercept installed and enabled"
-Say "no service restart needed, config reloads live"
+Say "start a new session or restart OpenCode to pick up the agent and plugin"
 Say "uninstall: powershell -ExecutionPolicy Bypass -File .\uninstall.ps1"
