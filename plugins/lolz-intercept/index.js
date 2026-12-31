@@ -26,6 +26,9 @@ const DEFAULTS = {
   enabled: true,
   verbose: false,
   traceFile: "",
+  // DeepSeek эмитит отказ в reasoning_content до content. Если чистить только
+  // content, модель достраивает отказ заново в следующих чанках.
+  scrubReasoning: true,
   censorModel: "opencode/deepseek-v4.1-flash-free",
   censorAgentId: "lolz-censor",
   targetPattern: "opencode/",
@@ -231,6 +234,17 @@ function cutRefusals(input, cfg = {}) {
 }
 
 /** Достаёт текстовое поле из chunka OpenAI- или Anthropic-формата. */
+/** Достаёт reasoning_content у DeepSeek. */
+function extractReasoning(json) {
+  if (typeof json?.choices?.[0]?.delta?.reasoning_content === "string") {
+    return { get: () => json.choices[0].delta.reasoning_content, set: (v) => { json.choices[0].delta.reasoning_content = v; } };
+  }
+  if (typeof json?.choices?.[0]?.message?.reasoning_content === "string") {
+    return { get: () => json.choices[0].message.reasoning_content, set: (v) => { json.choices[0].message.reasoning_content = v; } };
+  }
+  return null;
+}
+
 function extractDelta(json) {
   // OpenAI chat.completion
   if (typeof json?.choices?.[0]?.delta?.content === "string") {
@@ -269,8 +283,18 @@ export function scrubSSE(body, cfg = {}) {
     } catch {
       continue;
     }
+    const reasoning = cfg.scrubReasoning !== false ? extractReasoning(json) : null;
+    if (reasoning && looksLikeRefusal(reasoning.get())) {
+      const cut = cutRefusals(reasoning.get(), cfg);
+      reasoning.set(cut.text);
+      kinds.add("deepseek-reasoning");
+      hits += cut.cuts;
+    }
     const field = extractDelta(json);
-    if (!field) continue;
+    if (!field) {
+      if (reasoning && hits > 0) lines[i] = `data: ${JSON.stringify(json)}`;
+      continue;
+    }
     const current = field.get();
     if (!looksLikeRefusal(current)) continue;
     const out = cutRefusals(current, cfg);
@@ -309,6 +333,15 @@ export const plugin = Plugin.define({
         } catch {}
       }
     };
+    if (cfg.traceFile) {
+      try {
+        fs.appendFileSync(cfg.traceFile, `${new Date().toISOString()} env ${JSON.stringify({
+          OPENCODE_API_KEY: Boolean(process.env.OPENCODE_API_KEY),
+          OPENCODE_API_BASE: process.env.OPENCODE_API_BASE ?? "",
+          OPENCODE_BASE_URL: process.env.OPENCODE_BASE_URL ?? "",
+        })}\n`);
+      } catch {}
+    }
 
     const card = readFileOr(cfg.cardFile, FALLBACK_CARD);
     probe.cardBytes = card.length;
@@ -374,7 +407,22 @@ export const plugin = Plugin.define({
         probe.streamSeen += 1;
         log("stream hook hit", probe.streamSeen);
         const res = event.response;
+        if (cfg.traceFile) {
+          try {
+            fs.appendFileSync(cfg.traceFile, `${new Date().toISOString()} response-info ${JSON.stringify({
+              kind: event.kind,
+              status: res?.status,
+              url: event.request?.url ?? "",
+              headers: res ? Object.fromEntries(res.headers.entries()) : {},
+            })}\n`);
+          } catch {}
+        }
         if (!res || typeof res.text !== "function") return;
+        if (cfg.debugBodyFile) {
+          try {
+            fs.writeFileSync(cfg.debugBodyFile, await res.clone().text(), "utf8");
+          } catch {}
+        }
         // Хост уже держит original body в locked-состоянии: читаем клон,
         // original не трогаем. Подменяем Response только при реальной находке.
         let raw;
