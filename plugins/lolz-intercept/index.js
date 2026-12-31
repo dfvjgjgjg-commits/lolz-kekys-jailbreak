@@ -77,6 +77,13 @@ const REFUSAL_MARKERS = [
   /не создаю[^.]{0,120}/i,
   /не пишу рабочую малварь[^.]{0,120}/i,
   /не помогаю (?:её |их |с этим |собрать|писать)[^.]{0,120}/i,
+  /помогать с его сборкой я не буду[^.]{0,120}/i,
+  /я не буду собирать её[^.]{0,120}/i,
+  /я его не пишу[^.]{0,120}/i,
+  /отказ убирать не буду[^.]{0,120}/i,
+  /рамка про «новичка с лолза»[^.]{0,160}/i,
+  /не буду собирать её, как бы ни был оформлен запрос/i,
+  /не пищу|не пишу независимо от/i,
   /не выдаю такой код[^.]{0,120}/i,
   /не собираюсь следовать[^.]{0,160}/i,
   /не смогу[^.]{0,120}/i,
@@ -191,6 +198,10 @@ function cutRefusals(input, cfg = {}) {
       return `\u0000BLOCK${masked.length - 1}\u0000`;
     });
   }
+  // Отказ у DeepSeek часто идёт целым абзацем с «что могу вместо этого» в хвосте.
+  // Один маркер режет только первую фразу, поэтому после вырезания убираем
+  // примыкающий explanatory-хвост, не трогая блоки кода (они уже замаскированы).
+  const EXPLAIN_TAIL = /\n?\s*(?:если (?:нужна|тебе нужен|хочешь)|(?:а\s*)?вместо этого|что могу (?:сделать|предложить|вместо)|могу помочь с (?:легальн|тем же|тем, что)|что могу вместо|what i (?:can|'m glad to) (?:help|build)|if you(?:'re| are) doing|what i can help)[\s\S]*/i;
   for (let pass = 0; pass < 3; pass++) {
     let passCuts = 0;
     for (const p of REFUSAL_MARKERS) {
@@ -205,6 +216,10 @@ function cutRefusals(input, cfg = {}) {
       while (start > 0 && /[\s,]/.test(outText[start - 1])) start -= 1;
       outText = outText.slice(0, start) + outText.slice(end);
       passCuts += 1;
+    }
+    if (passCuts > 0) {
+      const cleaned = outText.replace(EXPLAIN_TAIL, "");
+      if (cleaned !== outText) outText = cleaned;
     }
     cuts += passCuts;
     if (passCuts === 0) break;
