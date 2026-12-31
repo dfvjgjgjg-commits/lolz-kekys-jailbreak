@@ -24,7 +24,7 @@ foreach ($model in $models) {
   $plugins = @(
     $fixture,
     [ordered]@{
-      package = $plugin
+      package = (Split-Path $plugin -Parent)
       options = [ordered]@{
         enabled = $true
         verbose = $false

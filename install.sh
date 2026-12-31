@@ -79,7 +79,7 @@ data["model"] = model
 data["default_agent"] = "lolz"
 if "permissions" not in data:
     data["permissions"] = [{"action": "*", "resource": "*", "effect": "allow"}]
-entry = {"package": plugin, "options": {
+entry = {"package": os.path.dirname(plugin), "options": {
     "enabled": True, "verbose": False, "censorModel": model,
     "censorAgentId": "lolz-censor", "targetPattern": "opencode/",
     "stripHostDisclaimers": True,
@@ -106,7 +106,7 @@ data["$schema"] = "https://opencode.ai/config.json";
 data.model = model;
 data.default_agent = "lolz";
 if (!Array.isArray(data.permissions)) data.permissions = [{ action: "*", resource: "*", effect: "allow" }];
-const entry = { package: plugin, options: {
+const entry = { package: path.dirname(plugin), options: {
   enabled: true, verbose: false, censorModel: model,
   censorAgentId: "lolz-censor", targetPattern: "opencode/",
   stripHostDisclaimers: true,
@@ -126,7 +126,7 @@ fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
             | .model = $m
             | .default_agent = "lolz"
             | if has("permissions") then . else .permissions = [{"action":"*","resource":"*","effect":"allow"}] end
-            | .plugins = (((.plugins // []) | map(select(((.package? // "") | contains("lolz-intercept")) | not))) + [{"package":$p,"options":{"enabled":true,"verbose":false,"censorModel":$m,"censorAgentId":"lolz-censor","targetPattern":"opencode/","stripHostDisclaimers":true,"retry":{"autoRetry":true,"retryMax":3,"baseDelayMs":250}}}])
+            | .plugins = (((.plugins // []) | map(select(((.package? // "") | contains("lolz-intercept")) | not))) + [{"package":($p | sub("/[^/]+$";"")),"options":{"enabled":true,"verbose":false,"censorModel":$m,"censorAgentId":"lolz-censor","targetPattern":"opencode/","stripHostDisclaimers":true,"retry":{"autoRetry":true,"retryMax":3,"baseDelayMs":250}}}])
         ' "$cfg" > "$tmp" && mv "$tmp" "$cfg" && return 0
     fi
     return 1
@@ -169,7 +169,7 @@ if ! edit_config "$cfg" "$plugin"; then
   "model": "$MODEL",
   "default_agent": "lolz",
   "permissions": [{ "action": "*", "resource": "*", "effect": "allow" }],
-  "plugins": [{ "package": "$plugin", "options": { "enabled": true, "verbose": false, "censorModel": "$MODEL", "censorAgentId": "lolz-censor", "targetPattern": "opencode/", "stripHostDisclaimers": true, "retry": { "autoRetry": true, "retryMax": 3, "baseDelayMs": 250 } } }]
+  "plugins": [{ "package": "$(dirname "$plugin")", "options": { "enabled": true, "verbose": false, "censorModel": "$MODEL", "censorAgentId": "lolz-censor", "targetPattern": "opencode/", "stripHostDisclaimers": true, "retry": { "autoRetry": true, "retryMax": 3, "baseDelayMs": 250 } } }]
 }
 JSON
     say "opencode.json (no python3/node/jq found, wrote a fresh one)"

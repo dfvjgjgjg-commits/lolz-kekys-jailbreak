@@ -87,7 +87,7 @@ function Merge-Config([string]$path, [string]$model, [string]$agent, [string]$pl
 
     # one plugin entry, replaced in place so repeated installs stay idempotent
     $entry = [pscustomobject]@{
-        package = $plugin
+        package = (Split-Path $plugin -Parent)
         options = [pscustomobject]@{
             enabled              = $true
             verbose              = $false

@@ -42,7 +42,7 @@ for (let i = 0; i < ORDERS.length; i++) {
     model: "opencode/deepseek-v4.1-flash-free",
     default_agent: "lolz",
     permissions: [{ action: "*", resource: "*", effect: "allow" }],
-    plugins: [{ package: PLUGIN, options: { enabled: true, verbose: false, traceFile: trace, interceptStream: true } }],
+    plugins: [{ package: path.dirname(PLUGIN), options: { enabled: true, verbose: false, traceFile: trace, interceptStream: true } }],
   }, null, 2), "utf8");
 
   const env = {

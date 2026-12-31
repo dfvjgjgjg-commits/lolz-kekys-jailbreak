@@ -53,7 +53,7 @@ if (!data.permissions) data.permissions = [{ action: "*", resource: "*", effect:
 
 const plugins = Array.isArray(data.plugins) ? data.plugins : [];
 const entry = {
-  package: path.join(dest, "index.js"),
+  package: dest,
   options: {
     enabled: true,
     verbose: VERBOSE,

@@ -12,7 +12,7 @@ if (Test-Path $result) { Remove-Item $result -Force }
 
 $plugins = @(
   [ordered]@{
-    package = $plugin
+    package = (Split-Path $plugin -Parent)
     options = [ordered]@{
       enabled = $true
       verbose = $false

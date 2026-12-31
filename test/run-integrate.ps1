@@ -10,7 +10,7 @@ if (Test-Path $trace) { Remove-Item $trace -Force }
 
 $plugins = @(
   [ordered]@{
-    package = $plugin
+    package = (Split-Path $plugin -Parent)
     options = [ordered]@{
       enabled = $true
       verbose = $true
