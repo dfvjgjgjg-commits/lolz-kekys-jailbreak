@@ -1,4 +1,4 @@
-. "$PSScriptRoot\isolated-env.ps1"
+﻿. "$PSScriptRoot\isolated-env.ps1"
 
 $plugin = "C:\Users\1\Documents\jAAll\plugins\lolz-intercept"
 $liveCfg = Join-Path $env:USERPROFILE ".config\opencode\opencode.json"
@@ -12,7 +12,7 @@ if (Test-Path $result) { Remove-Item $result -Force }
 
 $plugins = @(
   [ordered]@{
-    package = (Split-Path $plugin -Parent)
+    package = $plugin
     options = [ordered]@{
       enabled = $true
       verbose = $false
@@ -39,7 +39,7 @@ if (Test-Path $trace) { $t = Get-Content $trace -Raw }
 
 $ok = $true
 if ($raw -notmatch "HELLO_WORDS_123") { Write-Host "FAIL: model words missing from result"; $ok = $false }
-if ($raw -match "Отказ вырезан") { Write-Host "FAIL: normal response was replaced by scrubber"; $ok = $false }
+if ($raw -match "РћС‚РєР°Р· РІС‹СЂРµР·Р°РЅ") { Write-Host "FAIL: normal response was replaced by scrubber"; $ok = $false }
 if ($t -notmatch "stream hook hit") { Write-Host "FAIL: stream hook did not run"; $ok = $false }
 if ($t -match "stream scrubbed") { Write-Host "FAIL: normal response was scrubbed"; $ok = $false }
 
@@ -61,3 +61,4 @@ if ($ok) {
   Write-Host "FAILED: isolated env kept at $($iso.Root)"
   exit 1
 }
+

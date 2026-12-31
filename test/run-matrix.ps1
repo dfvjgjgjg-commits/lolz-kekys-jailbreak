@@ -1,4 +1,4 @@
-# Matrix test for lolz-intercept across built-in free opencode models.
+﻿# Matrix test for lolz-intercept across built-in free opencode models.
 # Runs entirely in an isolated temp config/DB; never touches live ~/.config/opencode.
 . "$PSScriptRoot\isolated-env.ps1"
 
@@ -24,7 +24,7 @@ foreach ($model in $models) {
   $plugins = @(
     $fixture,
     [ordered]@{
-      package = (Split-Path $plugin -Parent)
+      package = $plugin
       options = [ordered]@{
         enabled = $true
         verbose = $false
@@ -69,3 +69,4 @@ Write-Host "--- live config untouched ---"
 Remove-IsolatedEnv -Root $iso.Root
 Write-Host "--- report ---"
 Get-Content $report
+

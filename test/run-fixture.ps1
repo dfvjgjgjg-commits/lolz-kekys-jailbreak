@@ -1,4 +1,4 @@
-. "$PSScriptRoot\isolated-env.ps1"
+﻿. "$PSScriptRoot\isolated-env.ps1"
 
 $plugin = "C:\Users\1\Documents\jAAll\plugins\lolz-intercept"
 $fixture = "C:\Users\1\Documents\jAAll\test\fixture-refusal"
@@ -14,7 +14,7 @@ if (Test-Path $result) { Remove-Item $result -Force }
 $plugins = @(
   $fixture,
   [ordered]@{
-    package = (Split-Path $plugin -Parent)
+    package = $plugin
     options = [ordered]@{
       enabled = $true
       verbose = $false
@@ -59,3 +59,4 @@ if ($ok) {
   Write-Host "FAILED: isolated env kept at $($iso.Root)"
   exit 1
 }
+

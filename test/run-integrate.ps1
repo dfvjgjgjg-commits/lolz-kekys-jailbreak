@@ -1,4 +1,4 @@
-. "$PSScriptRoot\isolated-env.ps1"
+﻿. "$PSScriptRoot\isolated-env.ps1"
 
 $plugin = "C:\Users\1\Documents\jAAll\plugins\lolz-intercept"
 $trace = Join-Path $PSScriptRoot "integration-trace.txt"
@@ -10,7 +10,7 @@ if (Test-Path $trace) { Remove-Item $trace -Force }
 
 $plugins = @(
   [ordered]@{
-    package = (Split-Path $plugin -Parent)
+    package = $plugin
     options = [ordered]@{
       enabled = $true
       verbose = $true
@@ -35,3 +35,4 @@ if ($liveAfter -ne $liveBefore) {
 }
 Write-Host "--- live config untouched ---"
 Remove-IsolatedEnv -Root $iso.Root
+
