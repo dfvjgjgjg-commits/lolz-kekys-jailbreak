@@ -98,9 +98,10 @@ PY
     if have node; then
         node -e '
 const fs = require("fs");
-const [path, model, plugin] = process.argv.slice(1);
+const path = require("path");
+const [cfgPath, model, plugin] = process.argv.slice(1);
 let data = {};
-try { data = JSON.parse(fs.readFileSync(path, "utf8").replace(/^\uFEFF/, "")); } catch (e) { data = {}; }
+try { data = JSON.parse(fs.readFileSync(cfgPath, "utf8").replace(/^\uFEFF/, "")); } catch (e) { data = {}; }
 if (!data || typeof data !== "object" || Array.isArray(data)) data = {};
 data["$schema"] = "https://opencode.ai/config.json";
 data.model = model;
@@ -115,7 +116,7 @@ const entry = { package: path.dirname(plugin), options: {
 const old = Array.isArray(data.plugins) ? data.plugins : [];
 data.plugins = old.filter((p) => !(p && typeof p === "object" && String(p.package || "").includes("lolz-intercept")));
 data.plugins.push(entry);
-fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
+fs.writeFileSync(cfgPath, JSON.stringify(data, null, 2) + "\n");
 ' "$cfg" "$MODEL" "$plugin"
         [ $? -eq 0 ] && return 0
     fi
