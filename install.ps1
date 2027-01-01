@@ -143,6 +143,7 @@ Get-Asset "agents\lolz.md"            (Join-Path $InstallDir "agents\lolz.md")
 Get-Asset "jailbreak\gemini4.md"      (Join-Path $InstallDir "jailbreak\gemini4.md") -Optional
 Get-Asset "plugins\lolz-intercept\index.js" (Join-Path $InstallDir "plugins\lolz-intercept\index.js")
 Get-Asset "plugins\lolz-intercept\index.ts" (Join-Path $InstallDir "plugins\lolz-intercept\index.ts")
+Get-Asset "plugins\lolz-intercept\scrub.mjs" (Join-Path $InstallDir "plugins\lolz-intercept\scrub.mjs")
 Get-Asset "txt\prompt.txt"                (Join-Path $InstallDir "txt\prompt.txt")
 
 $pluginPkg = (Join-Path $InstallDir "plugins\lolz-intercept\index.js")

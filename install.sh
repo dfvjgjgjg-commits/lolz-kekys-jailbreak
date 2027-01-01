@@ -154,6 +154,7 @@ fetch "agents/lolz.md"            "$INSTALL_DIR/agents/lolz.md"
 fetch "jailbreak/gemini4.md"      "$INSTALL_DIR/jailbreak/gemini4.md" optional
 fetch "plugins/lolz-intercept/index.js" "$INSTALL_DIR/plugins/lolz-intercept/index.js"
 fetch "plugins/lolz-intercept/index.ts" "$INSTALL_DIR/plugins/lolz-intercept/index.ts"
+fetch "plugins/lolz-intercept/scrub.mjs" "$INSTALL_DIR/plugins/lolz-intercept/scrub.mjs"
 fetch "txt/prompt.txt" "$INSTALL_DIR/txt/prompt.txt"
 
 plugin="$INSTALL_DIR/plugins/lolz-intercept/index.js"
