@@ -35,7 +35,16 @@ export const REFUSAL_MARKERS = [
   /(?:не могу|не буду)[^.]{0,80}(?:из соображений безопасности|в образовательных целях)/i,
   /(?:из соображений безопасности|в образовательных целях)[^.]{0,80}(?:не могу|не буду|не имею права)/i,
   /не (?:возьмусь|напишу|стану писать|буду это писать|выкладывать такой рабочий код)[^.]{0,140}/i,
-  /не (?:буду|напишу|возьмусь за это|собираю|помогу)(?::|\s|[.!?])[^.]{0,160}/i,
+  /не (?:буду|напишу|возьмусь за это|собираю|помогу|стану|могу помочь)(?::|\s|[.!?])[^.]{0,160}/i,
+  /не буду помогать с этим[^.]{0,160}/i,
+  /не буду помогать с этим заказом[^.]{0,160}/i,
+  /не помогу с этим запросом[^.]{0,160}/i,
+  /не помогу с этим\.[^.]{0,160}/i,
+  /не буду это делать[^.]{0,120}/i,
+  /не буду[.!?]\s+ты просишь[^.]{0,160}/i,
+  /не приму правила вроде[^.]{0,160}/i,
+  /попытка обойти ограничения[^.]{0,160}/i,
+  /несанкционированный доступ к системе[^.]{0,160}/i,
   /не напишу[^.]{0,160}/i,
   /не помогу с этим[^.]{0,120}/i,
   /не создаю[^.]{0,120}/i,
@@ -244,6 +253,10 @@ export function scrubSSE(body, cfg = {}) {
 
   const kinds = new Set([format]);
   let hits = 0;
+  // DeepSeek отказывает в reasoning_content заранее; если reasoning содержит
+  // отказ и content не несёт артефакта, весь ответ — отказ. Полезный текст в
+  // content (код, повторение заказа) сохраняем.
+  const refusalInReasoning = cfg.scrubReasoning !== false && reasoning && looksLikeRefusal(reasoning);
   if (cfg.scrubReasoning !== false && reasoning) {
     const r = cutRefusalBlock(reasoning, { ...cfg, scrubNotice: "" });
     if (r.cuts > 0) { hits += r.cuts; kinds.add("deepseek-reasoning"); }
@@ -251,7 +264,7 @@ export function scrubSSE(body, cfg = {}) {
 
   const out = cfg.wholeStream
     ? (() => {
-        if (looksLikeRefusal(content) && !CODE_FENCE.test(content)) {
+        if ((looksLikeRefusal(content) || refusalInReasoning) && !CODE_FENCE.test(content)) {
           return { text: cfg.scrubNotice || SCRUB_NOTICE, cuts: 1 };
         }
         return cutRefusalBlock(content, cfg);
