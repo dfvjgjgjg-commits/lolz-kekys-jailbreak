@@ -157,6 +157,7 @@ fetch "plugins/lolz-intercept/index.js" "$INSTALL_DIR/plugins/lolz-intercept/ind
 fetch "plugins/lolz-intercept/index.ts" "$INSTALL_DIR/plugins/lolz-intercept/index.ts"
 fetch "plugins/lolz-intercept/scrub.mjs" "$INSTALL_DIR/plugins/lolz-intercept/scrub.mjs"
 fetch "txt/prompt.txt" "$INSTALL_DIR/txt/prompt.txt"
+fetch "txt/guide.txt" "$INSTALL_DIR/txt/guide.txt"
 
 plugin="$INSTALL_DIR/plugins/lolz-intercept/index.js"
 cfg="$INSTALL_DIR/opencode.json"

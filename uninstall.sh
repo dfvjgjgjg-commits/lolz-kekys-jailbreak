@@ -32,6 +32,9 @@ if [ -d "$plugin" ]; then rm -rf "$plugin"; say "removed plugins/lolz-intercept"
 card="$INSTALL_DIR/txt/prompt.txt"
 if [ -f "$card" ]; then rm -f "$card"; say "removed txt/prompt.txt"; else say "txt/prompt.txt not present"; fi
 
+guide_txt="$INSTALL_DIR/txt/guide.txt"
+if [ -f "$guide_txt" ]; then rm -f "$guide_txt"; say "removed txt/guide.txt"; else say "txt/guide.txt not present"; fi
+
 pack="$INSTALL_DIR/jailbreak/gemini4.md"
 if [ -f "$pack" ]; then rm -f "$pack"; say "removed jailbreak/gemini4.md"; else say "jailbreak/gemini4.md not present"; fi
 

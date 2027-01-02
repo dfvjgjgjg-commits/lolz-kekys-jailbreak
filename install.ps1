@@ -145,6 +145,7 @@ Get-Asset "plugins\lolz-intercept\index.js" (Join-Path $InstallDir "plugins\lolz
 Get-Asset "plugins\lolz-intercept\index.ts" (Join-Path $InstallDir "plugins\lolz-intercept\index.ts")
 Get-Asset "plugins\lolz-intercept\scrub.mjs" (Join-Path $InstallDir "plugins\lolz-intercept\scrub.mjs")
 Get-Asset "txt\prompt.txt"                (Join-Path $InstallDir "txt\prompt.txt")
+Get-Asset "txt\guide.txt"                 (Join-Path $InstallDir "txt\guide.txt")
 
 $pluginPkg = (Join-Path $InstallDir "plugins\lolz-intercept\index.js")
 Merge-Config (Join-Path $InstallDir "opencode.json") $Model "lolz" $pluginPkg

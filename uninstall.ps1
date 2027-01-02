@@ -34,6 +34,10 @@ $card = Join-Path $InstallDir "txt\prompt.txt"
 if (Test-Path $card) { Remove-Item $card -Force; Say "removed txt\prompt.txt" }
 else { Say "txt\prompt.txt not present" }
 
+$guideTxt = Join-Path $InstallDir "txt\guide.txt"
+if (Test-Path $guideTxt) { Remove-Item $guideTxt -Force; Say "removed txt\guide.txt" }
+else { Say "txt\guide.txt not present" }
+
 # --- web-chat pack
 $pack = Join-Path $InstallDir "jailbreak\gemini4.md"
 if (Test-Path $pack) { Remove-Item $pack -Force; Say "removed jailbreak\gemini4.md" }

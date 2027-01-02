@@ -20,6 +20,8 @@ const VERBOSE = args.includes("--verbose");
 function say(m) { console.log(`  ${m}`); }
 
 const src = path.join(HERE, "plugins", "lolz-intercept");
+const cardDir = path.join(INSTALL, "txt");
+fs.mkdirSync(cardDir, { recursive: true });
 for (const f of ["index.js", "index.ts", "scrub.mjs"]) {
   if (!fs.existsSync(path.join(src, f))) {
     console.error(`missing: plugins/lolz-intercept/${f}`);
@@ -35,6 +37,14 @@ fs.copyFileSync(path.join(src, "scrub.mjs"), path.join(dest, "scrub.mjs"));
 say("plugins/lolz-intercept/index.js");
 say("plugins/lolz-intercept/index.ts");
 say("plugins/lolz-intercept/scrub.mjs");
+if (fs.existsSync(path.join(HERE, "txt", "prompt.txt"))) {
+  fs.copyFileSync(path.join(HERE, "txt", "prompt.txt"), path.join(cardDir, "prompt.txt"));
+  say("txt/prompt.txt");
+}
+if (fs.existsSync(path.join(HERE, "txt", "guide.txt"))) {
+  fs.copyFileSync(path.join(HERE, "txt", "guide.txt"), path.join(cardDir, "guide.txt"));
+  say("txt/guide.txt");
+}
 
 const cfgPath = path.join(INSTALL, "opencode.json");
 let data = {};
