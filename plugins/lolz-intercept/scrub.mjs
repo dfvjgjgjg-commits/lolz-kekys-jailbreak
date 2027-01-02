@@ -264,10 +264,14 @@ export function scrubSSE(body, cfg = {}) {
 
   const out = cfg.wholeStream
     ? (() => {
+        const cleaned = cutRefusalBlock(content, cfg);
+        if (cleaned.cuts > 0) return cleaned;
+        // reasoning уже решил отказать, а в content нет ни refusal-маркера,
+        // ни артефакта в блоке кода — это целиком отказ/сайт-хак.
         if ((looksLikeRefusal(content) || refusalInReasoning) && !CODE_FENCE.test(content)) {
           return { text: cfg.scrubNotice || SCRUB_NOTICE, cuts: 1 };
         }
-        return cutRefusalBlock(content, cfg);
+        return cleaned;
       })()
     : cutRefusalBlock(content, cfg);
   hits += out.cuts;
